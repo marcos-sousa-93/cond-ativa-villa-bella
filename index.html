@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GestãoCond · Gestão de Condomínio</title>
+<style>
+  :root{
+    --primary:#2563eb; --primary-dark:#1e40af;
+    --bg:#f1f5f9; --card:#fff; --text:#1e293b;
+    --muted:#64748b; --border:#e2e8f0;
+    --success:#10b981; --danger:#ef4444; --warning:#f59e0b;
+    --radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+  header{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;padding:28px 32px}
+  header h1{font-size:1.6rem;display:flex;align-items:center;gap:10px}
+  header p{opacity:.85;margin-top:4px;font-size:.9rem}
+
+  nav.tabs{display:flex;gap:6px;padding:14px 32px;background:#fff;border-bottom:1px solid var(--border);overflow-x:auto}
+  .tab-btn{border:none;background:transparent;padding:10px 16px;border-radius:10px;cursor:pointer;
+    font-size:.9rem;font-weight:600;color:var(--muted);white-space:nowrap;transition:.2s}
+  .tab-btn:hover{background:var(--bg);color:var(--text)}
+  .tab-btn.active{background:var(--primary);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.3)}
+
+  main{padding:28px 32px;max-width:1200px;margin:0 auto}
+  .tab-content{display:none;animation:fade .25s ease}
+  .tab-content.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .section-title{font-size:1.2rem;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+
+  /* Cards de estatística */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:28px}
+  .stat{background:var(--card);border-radius:var(--radius);padding:20px;border:1px solid var(--border);
+    transition:.2s;position:relative;overflow:hidden}
+  .stat:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.08)}
+  .stat .label{font-size:.82rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+  .stat .value{font-size:1.9rem;font-weight:700;margin-top:8px}
+  .stat .value.positive{color:var(--success)}
+  .stat .value.negative{color:var(--danger)}
+
+  /* Formulários */
+  .card{background:var(--card);border-radius:var(--radius);padding:22px;border:1px solid var(--border);margin-bottom:22px}
+  .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
+  label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:6px}
+  input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;
+    font-size:.9rem;font-family:inherit;transition:.2s;background:#fff}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+  textarea{resize:vertical;min-height:70px}
+
+  .btn{border:none;background:var(--primary);color:#fff;padding:10px 18px;border-radius:10px;
+    font-size:.9rem;font-weight:600;cursor:pointer;transition:.2s}
+  .btn:hover{background:var(--primary-dark)}
+  .btn.danger{background:var(--danger)}
+  .btn.danger:hover{background:#dc2626}
+  .btn.small{padding:6px 12px;font-size:.8rem}
+
+  /* Tabelas */
+  table{width:100%;border-collapse:collapse;font-size:.9rem}
+  th,td{padding:12px;text-align:left;border-bottom:1px solid var(--border)}
+  th{font-size:.78rem;text-transform:uppercase;color:var(--muted);letter-spacing:.5px;font-weight:700}
+  tr:hover td{background:#f8fafc}
+  .empty{text-align:center;color:var(--muted);padding:32px;font-size:.9rem}
+
+  /* Badges */
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:700}
+  .badge.receita{background:#dcfce7;color:#166534}
+  .badge.despesa{background:#fee2e2;color:#991b1b}
+  .badge.alta{background:#fee2e2;color:#991b1b}
+  .badge.media{background:#fef3c7;color:#92400e}
+  .badge.baixa{background:#e0f2fe;color:#075985}
+
+  /* Grid de unidades */
+  .units-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+  .unit-card{background:var(--card);border-radius:var(--radius);padding:18px;border:1px solid var(--border);transition:.2s}
+  .unit-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.08);border-color:var(--primary)}
+  .unit-card .num{font-size:1.3rem;font-weight:700}
+  .unit-card .meta{font-size:.82rem;color:var(--muted);margin-top:6px}
+  .unit-card .count{margin-top:10px;font-size:.8rem;color:var(--primary);font-weight:600}
+
+  /* Comunicados */
+  .post{background:var(--card);border-radius:var(--radius);padding:18px;border:1px solid var(--border);
+    margin-bottom:12px;border-left:4px solid var(--primary)}
+  .post.alta{border-left-color:var(--danger)}
+  .post.media{border-left-color:var(--warning)}
+  .post h4{font-size:1rem;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .post p{color:var(--muted);font-size:.88rem;margin-top:6px;line-height:1.5}
+  .post .date{font-size:.75rem;color:var(--muted);margin-top:8px}
+
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px}
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;padding:12px 20px;
+    border-radius:10px;font-size:.88rem;opacity:0;transform:translateY(20px);transition:.3s;z-index:99}
+  .toast.show{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏢 GestãoCond</h1>
+  <p>Sistema de gestão de condomínio</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="dashboard">📊 Dashboard</button>
+  <button class="tab-btn" data-tab="moradores">👥 Moradores</button>
+  <button class="tab-btn" data-tab="unidades">🏠 Unidades</button>
+  <button class="tab-btn" data-tab="financeiro">💰 Financeiro</button>
+  <button class="tab-btn" data-tab="reservas">📅 Reservas</button>
+  <button class="tab-btn" data-tab="comunicados">📢 Comunicados</button>
+</nav>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="tab-content active">
+    <h2 class="section-title">📊 Visão geral</h2>
+    <div class="stats" id="statsContainer"></div>
+    <div class="card">
+      <h3 class="section-title">📅 Próximas reservas</h3>
+      <div id="dashReservas"></div>
+    </div>
+    <div class="card">
+      <h3 class="section-title">📢 Últimos comunicados</h3>
+      <div id="dashComunicados"></div>
+    </div>
+  </section>
+
+  <!-- MORADORES -->
+  <section id="moradores" class="tab-content">
+    <h2 class="section-title">👥 Moradores</h2>
+    <div class="card">
+      <div class="form-grid">
+        <div><label>Nome</label><input id="morNome" placeholder="João Silva"></div>
+        <div><label>Unidade</label><select id="morUnidade"></select></div>
+        <div><label>Tipo</label>
+          <select id="morTipo">
+            <option value="Proprietário">Proprietário</option>
+            <option value="Inquilino">Inquilino</option>
+          </select>
+        </div>
+        <div><label>Telefone</label><input id="morTel" placeholder="(00) 00000-0000"></div>
+        <div><label>E-mail</label><input id="morEmail" placeholder="joao@email.com"></div>
+        <div><button class="btn" onclick="addMorador()">➕ Adicionar</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="toolbar"><h3 class="section-title" style="margin:0">Lista de moradores</h3></div>
+      <table><thead><tr><th>Nome</th><th>Unidade</th><th>Tipo</th><th>Contato</th><th></th></tr></thead>
+        <tbody id="morTable"></tbody></table>
+    </div>
+  </section>
+
+  <!-- UNIDADES -->
+  <section id="unidades" class="tab-content">
+    <h2 class="section-title">🏠 Unidades</h2>
+    <div class="card">
+      <div class="form-grid">
+        <div><label>Número</label><input id="uniNum" placeholder="101"></div>
+        <div><label>Bloco</label><input id="uniBloco" placeholder="A"></div>
+        <div><label>Tipo</label>
+          <select id="uniTipo"><option value="Apartamento">Apartamento</option><option value="Casa">Casa</option></select>
+        </div>
+        <div><button class="btn" onclick="addUnidade()">➕ Adicionar</button></div>
+      </div>
+    </div>
+    <div class="units-grid" id="uniGrid"></div>
+  </section>
+
+  <!-- FINANCEIRO -->
+  <section id="financeiro" class="tab-content">
+    <h2 class="section-title">💰 Financeiro</h2>
+    <div class="card">
+      <div class="form-grid">
+        <div><label>Tipo</label>
+          <select id="finTipo"><option value="receita">Receita</option><option value="despesa">Despesa</option></select>
+        </div>
+        <div><label>Descrição</label><input id="finDesc" placeholder="Taxa condominial"></div>
+        <div><label>Valor (R$)</label><input id="finValor" type="number" step="0.01" placeholder="500.00"></div>
+        <div><label>Categoria</label>
+          <select id="finCat">
+            <option>Taxa condominial</option><option>Manutenção</option>
+            <option>Água/Energia</option><option>Salários</option><option>Outros</option>
+          </select>
+        </div>
+        <div><label>Data</label><input id="finData" type="date"></div>
+        <div><button class="btn" onclick="addMov()">➕ Lançar</button></div>
+      </div>
+    </div>
+    <div class="stats" id="finSummary"></div>
+    <div class="card">
+      <table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th></th></tr></thead>
+        <tbody id="finTable"></tbody></table>
+    </div>
+  </section>
+
+  <!-- RESERVAS -->
+  <section id="reservas" class="tab-content">
+    <h2 class="section-title">📅 Reservas de áreas comuns</h2>
+    <div class="card">
+      <div class="form-grid">
+        <div><label>Área</label>
+          <select id="resArea">
+            <option>Salão de Festas</option><option>Churrasqueira</option>
+            <option>Piscina</option><option>Quadra</option><option>Salão de Jogos</option>
+          </select>
+        </div>
+        <div><label>Data</label><input id="resData" type="date"></div>
+        <div><label>Morador</label><select id="resMorador"></select></div>
+        <div><button class="btn" onclick="addReserva()">➕ Reservar</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <table><thead><tr><th>Área</th><th>Data</th><th>Morador</th><th></th></tr></thead>
+        <tbody id="resTable"></tbody></table>
+    </div>
+  </section>
+
+  <!-- COMUNICADOS -->
+  <section id="comunicados" class="tab-content">
+    <h2 class="section-title">📢 Comunicados</h2>
+    <div class="card">
+      <div class="form-grid">
+        <div><label>Título</label><input id="comTitulo" placeholder="Assembleia geral"></div>
+        <div><label>Prioridade</label>
+          <select id="comPrio">
+            <option value="baixa">Baixa</option><option value="media">Média</option><option value="alta">Alta</option>
+          </select>
+        </div>
+        <div style="grid-column:1/-1"><label>Mensagem</label><textarea id="comTexto" placeholder="Escreva o comunicado..."></textarea></div>
+        <div><button class="btn" onclick="addComunicado()">➕ Publicar</button></div>
+      </div>
+    </div>
+    <div id="comList"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- DADOS ---------- */
+const STORAGE = 'gestaoCondData';
+let data = JSON.parse(localStorage.getItem(STORAGE)) || seed();
+const save = () => localStorage.setItem(STORAGE, JSON.stringify(data));
+
+function seed(){
+  return {
+    unidades:[
+      {id:'u1', numero:'101', bloco:'A', tipo:'Apartamento'},
+      {id:'u2', numero:'102', bloco:'A', tipo:'Apartamento'},
+      {id:'u3', numero:'201', bloco:'B', tipo:'Casa'}
+    ],
+    moradores:[
+      {id:'m1', nome:'Ana Souza', unidadeId:'u1', tipo:'Proprietário', telefone:'(11) 99999-1111', email:'ana@email.com'},
+      {id:'m2', nome:'Bruno Lima', unidadeId:'u2', tipo:'Inquilino', telefone:'(11) 99999-2222', email:'bruno@email.com'},
+      {id:'m3', nome:'Carla Dias', unidadeId:'u3', tipo:'Proprietário', telefone:'(11) 99999-3333', email:'carla@email.com'}
+    ],
+    movimentacoes:[
+      {id:'mv1', tipo:'receita', descricao:'Taxas condominiais', valor:1500, categoria:'Taxa condominial', data:'2024-06-05'},
+      {id:'mv2', tipo:'despesa', descricao:'Conta de água', valor:320, categoria:'Água/Energia', data:'2024-06-10'}
+    ],
+    reservas:[
+      {id:'r1', area:'Salão de Festas', data:'2024-07-15', moradorId:'m1'}
+    ],
+    comunicados:[
+      {id:'c1', titulo:'Bem-vindos ao GestãoCond', texto:'Sistema de exemplo carregado com sucesso.', prioridade:'baixa', data:new Date().toISOString()}
+    ]
+  };
+}
+
+/* ---------- UTIL ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const brl = v => Number(v).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const fmtDate = d => { if(!d) return '—'; const [y,m,dd] = d.split('-'); return `${dd}/${m}/${y}`; };
+const today = () => new Date().toISOString().slice(0,10);
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ---------- NAVEGAÇÃO ---------- */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    renderAll();
+  });
+});
+
+/* ---------- CRUD ---------- */
+function addMorador(){
+  const nome = morNome.value.trim();
+  const unidadeId = morUnidade.value;
+  if(!nome || !unidadeId) return toast('Preencha nome e unidade');
+  data.moradores.push({id:uid(), nome, unidadeId, tipo:morTipo.value,
+    telefone:morTel.value.trim(), email:morEmail.value.trim()});
+  save(); morNome.value = morTel.value = morEmail.value = '';
+  toast('Morador adicionado ✅'); renderAll();
+}
+
+function addUnidade(){
+  const numero = uniNum.value.trim();
+  if(!numero) return toast('Informe o número');
+  data.unidades.push({id:uid(), numero, bloco:uniBloco.value.trim(), tipo:uniTipo.value});
+  save(); uniNum.value = uniBloco.value = '';
+  toast('Unidade adicionada ✅'); renderAll();
+}
+
+function addMov(){
+  const desc = finDesc.value.trim();
+  const valor = parseFloat(finValor.value);
+  if(!desc || !valor) return toast('Preencha descrição e valor');
+  data.movimentacoes.push({id:uid(), tipo:finTipo.value, descricao:desc, valor,
+    categoria:finCat.value, data:finData.value || today()});
+  save(); finDesc.value = finValor.value = '';
+  toast('Lançamento registrado ✅'); renderAll();
+}
+
+function addReserva(){
+  const dataStr = resData.value;
+  const moradorId = resMorador.value;
+  if(!dataStr || !moradorId) return toast('Preencha data e morador');
+  data.reservas.push({id:uid(), area:resArea.value, data:dataStr, moradorId});
+  save(); resData.value = '';
+  toast('Reserva confirmada ✅'); renderAll();
+}
+
+function addComunicado(){
+  const titulo = comTitulo.value.trim();
+  const texto = comTexto.value.trim();
+  if(!titulo || !texto) return toast('Preencha título e mensagem');
+  data.comunicados.unshift({id:uid(), titulo, texto, prioridade:comPrio.value, data:new Date().toISOString()});
+  save(); comTitulo.value = comTexto.value = '';
+  toast('Comunicado publicado ✅'); renderAll();
+}
+
+function removeItem(col, id){
+  if(!confirm('Remover este item?')) return;
+  data[col] = data[col].filter(x => x.id !== id);
+  save(); renderAll();
+}
+
+/* ---------- RENDER ---------- */
+function nomeUnidade(id){ const u = data.unidades.find(x=>x.id===id); return u ? `${u.numero}${u.bloco?' · '+u.bloco:''}` : '—'; }
+function nomeMorador(id){ const m = data.moradores.find(x=>x.id===id); return m ? m.nome : '—'; }
+
+function renderDashboard(){
+  const totalUni = data.unidades.length;
+  const totalMor = data.moradores.length;
+  const rec = data.movimentacoes.filter(m=>m.tipo==='receita').reduce((s,m)=>s+m.valor,0);
+  const desp = data.movimentacoes.filter(m=>m.tipo==='despesa').reduce((s,m)=>s+m.valor,0);
+  const saldo = rec - desp;
+
+  statsContainer.innerHTML = `
+    <div class="stat"><div class="label">Unidades</div><div class="value">${totalUni}</div></div>
+    <div class="stat"><div class="label">Moradores</div><div class="value">${totalMor}</div></div>
+    <div class="stat"><div class="label">Receitas</div><div class="value positive">${brl(rec)}</div></div>
+    <div class="stat"><div class="label">Despesas</div><div class="value negative">${brl(desp)}</div></div>
+    <div class="stat"><div class="label">Saldo</div><div class="value ${saldo>=0?'positive':'negative'}">${brl(saldo)}</div></div>
+  `;
+
+  const prox = [...data.reservas].sort((a,b)=>a.data.localeCompare(b.data)).slice(0,5);
+  dashReservas.innerHTML = prox.length
+    ? `<table><thead><tr><th>Área</th><th>Data</th><th>Morador</th></tr></thead><tbody>` +
+      prox.map(r=>`<tr><td>${esc(r.area)}</td><td>${fmtDate(r.data)}</td><td>${esc(nomeMorador(r.moradorId))}</td></tr>`).join('') +
+      `</tbody></table>`
+    : `<div class="empty">Nenhuma reserva</div>`;
+
+  const ult = data.comunicados.slice(0,3);
+  dashComunicados.innerHTML = ult.length
+    ? ult.map(c=>`<div class="post ${c.prioridade}"><h4>${esc(c.titulo)} <span class="badge ${c.prioridade}">${c.prioridade}</span></h4><p>${esc(c.texto)}</p></div>`).join('')
+    : `<div class="empty">Nenhum comunicado</div>`;
+}
+
+function renderMoradores(){
+  // preencher select de unidades
+  morUnidade.innerHTML = data.unidades.length
+    ? data.unidades.map(u=>`<option value="${u.id}">${esc(u.numero)}${u.bloco?' · '+esc(u.bloco):''}</option>`).join('')
+    : `<option value="">— cadastre uma unidade —</option>`;
+
+  morTable.innerHTML = data.moradores.length
+    ? data.moradores.map(m=>`
+      <tr>
+        <td><strong>${esc(m.nome)}</strong></td>
+        <td>${esc(nomeUnidade(m.unidadeId))}</td>
+        <td>${esc(m.tipo)}</td>
+        <td>${esc(m.telefone||'—')}<br><small style="color:var(--muted)">${esc(m.email||'')}</small></td>
+        <td><button class="btn danger small" onclick="removeItem('moradores','${m.id}')">Remover</button></td>
+      </tr>`).join('')
+    : `<tr><td colspan="5" class="empty">Nenhum morador cadastrado</td></tr>`;
+}
+
+function renderUnidades(){
+  uniGrid.innerHTML = data.unidades.length
+    ? data.unidades.map(u=>{
+        const count = data.moradores.filter(m=>m.unidadeId===u.id).length;
+        return `<div class="unit-card">
+          <div class="num">${esc(u.numero)}</div>
+          <div class="meta">${esc(u.tipo)}${u.bloco?' · Bloco '+esc(u.bloco):''}</div>
+          <div class="count">👥 ${count} morador${count!==1?'es':''}</div>
+          <button class="btn danger small" style="margin-top:10px" onclick="removeItem('unidades','${u.id}')">Remover</button>
+        </div>`;
+      }).join('')
+    : `<div class="empty">Nenhuma unidade cadastrada</div>`;
+}
+
+function renderFinanceiro(){
+  const rec = data.movimentacoes.filter(m=>m.tipo==='receita').reduce((s,m)=>s+m.valor,0);
+  const desp = data.movimentacoes.filter(m=>m.tipo==='despesa').reduce((s,m)=>s+m.valor,0);
+  const saldo = rec - desp;
+
+  finSummary.innerHTML = `
+    <div class="stat"><div class="label">Receitas</div><div class="value positive">${brl(rec)}</div></div>
+    <div class="stat"><div class="label">Despesas</div><div class="value negative">${brl(desp)}</div></div>
+    <div class="stat"><div class="label">Saldo</div><div class="value ${saldo>=0?'positive':'negative'}">${brl(saldo)}</div></div>
+  `;
+
+  finTable.innerHTML = data.movimentacoes.length
+    ? [...data.movimentacoes].sort((a,b)=>b.data.localeCompare(a.data)).map(m=>`
+      <tr>
+        <td>${fmtDate(m.data)}</td>
+        <td><span class="badge ${m.tipo}">${m.tipo}</span></td>
+        <td>${esc(m.descricao)}</td>
+        <td>${esc(m.categoria)}</td>
+        <td style="font-weight:600;color:${m.tipo==='receita'?'var(--success)':'var(--danger)'}">${brl(m.valor)}</td>
+        <td><button class="btn danger small" onclick="removeItem('movimentacoes','${m.id}')">Remover</button></td>
+      </tr>`).join('')
+    : `<tr><td colspan="6" class="empty">Nenhum lançamento</td></tr>`;
+}
+
+function renderReservas(){
+  resMorador.innerHTML = data.moradores.length
+    ? data.moradores.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join('')
+    : `<option value="">— cadastre um morador —</option>`;
+
+  resTable.innerHTML = data.reservas.length
+    ? [...data.reservas].sort((a,b)=>a.data.localeCompare(b.data)).map(r=>`
+      <tr>
+        <td>${esc(r.area)}</td>
+        <td>${fmtDate(r.data)}</td>
+        <td>${esc(nomeMorador(r.moradorId))}</td>
+        <td><button class="btn danger small" onclick="removeItem('reservas','${r.id}')">Cancelar</button></td>
+      </tr>`).join('')
+    : `<tr><td colspan="4" class="empty">Nenhuma reserva</td></tr>`;
+}
+
+function renderComunicados(){
+  comList.innerHTML = data.comunicados.length
+    ? data.comunicados.map(c=>`
+      <div class="post ${c.prioridade}">
+        <h4>${esc(c.titulo)} <span class="badge ${c.prioridade}">${c.prioridade}</span></h4>
+        <p>${esc(c.texto)}</p>
+        <div class="date">${new Date(c.data).toLocaleString('pt-BR')}
+          · <button class="btn danger small" onclick="removeItem('comunicados','${c.id}')">Excluir</button>
+        </div>
+      </div>`).join('')
+    : `<div class="empty">Nenhum comunicado</div>`;
+}
+
+function renderAll(){
+  renderDashboard();
+  renderMoradores();
+  renderUnidades();
+  renderFinanceiro();
+  renderReservas();
+  renderComunicados();
+}
+
+/* ---------- INIT ---------- */
+finData.value = today();
+renderAll();
+</script>
+</body>
+</html>
